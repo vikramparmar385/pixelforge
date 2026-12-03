@@ -5,7 +5,8 @@ use App\Http\Controllers\PixelforgeWebhookController;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'Welcome')->name('home');
+// No landing page: send visitors straight to the app (guests end up at login).
+Route::redirect('/', '/generations')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     // Fortify sends users to /dashboard after login; the generations page is our home.

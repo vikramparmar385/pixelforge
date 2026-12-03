@@ -4,6 +4,9 @@ A Laravel 13 + Vue + Inertia app that sends image generations to the Pixelforge 
 charges users Pixelforge's cost plus 25%, and shows each generation's live status,
 estimated and actual cost.
 
+**Live:** https://pixelforge-csgc.onrender.com (free tier, so the first visit after a
+quiet spell can take a minute or two to wake up).
+
 ## Running it locally
 
 ```bash
@@ -29,18 +32,20 @@ Webhooks need a public URL: `cloudflared tunnel --url http://127.0.0.1:8000`, th
 
 ## Decisions
 
-**Money: integer nanodollars.** Pixelforge's costs are exact to 9 decimal places, so
-every amount is a `bigint` of nanodollars ($1 = 10⁹) and all maths is integer maths.
-The provider cost is never rounded, so it matches `GET /v1/usage` exactly. The user's
-charge is `ceil(cost × 1.25)`: rounded up to the nanodollar, so we never undercharge,
-by less than $0.000000001. Rounding to cents was rejected because on a cheap generation
-it turns the 25% markup into 40–70%. Amounts are shown to 4 decimal places, with the
-exact value on hover. See `app/Support/Money.php` and `app/Services/Pricing.php`.
+**Money: integer nanodollars.** Pixelforge's costs are exact to 9 decimal places, so I
+store every amount as a `bigint` of nanodollars ($1 = 10⁹) and do all maths with
+integers. The provider cost is never rounded, so it matches `GET /v1/usage` exactly.
+The user's charge is `ceil(cost × 1.25)`, rounded up to the nanodollar, so we never
+undercharge, and overcharge by less than $0.000000001. I rejected rounding to cents
+because on a cheap generation it turns the 25% markup into 40–70%. Amounts are shown
+to 4 decimal places, with the exact value on hover. See `app/Support/Money.php` and
+`app/Services/Pricing.php`.
 
 **Charges live in a ledger.** `credit_transactions` has a unique index on
 `(generation_id, type)`, so the database itself refuses a second charge for a generation.
 
-**Duplicate webhooks never charge twice (idempotency).** Three layers, each with its own job:
+**Duplicate webhooks never charge twice (idempotency).** I used three layers, each with
+its own job:
 
 1. The `evt_` id is inserted with `insertOrIgnore` in the **same transaction** that applies
    the event. A redelivery inserts nothing and stops there. If applying fails, the event
@@ -52,10 +57,10 @@ exact value on hover. See `app/Support/Money.php` and `app/Services/Pricing.php`
 
 **Stale or out-of-order events (a separate problem).** A retried `generation.processing`
 can arrive after `generation.succeeded` with a _different_ event id, so deduplication
-can't catch it. Statuses are ranked (`pending < queued < processing < succeeded/failed`)
-and a snapshot is applied only if it moves the status forward. Every event carries the
-full generation, so skipping one loses nothing. Timestamps were rejected because they're
-only accurate to the second, and poll results have none.
+can't catch it. I rank statuses (`pending < queued < processing < succeeded/failed`)
+and apply a snapshot only if it moves the status forward. Every event carries the full
+generation, so skipping one loses nothing. I rejected comparing timestamps because
+they're only accurate to the second, and poll results have none.
 
 **Rate limits, concurrency limits, overloads.** Submitting happens in a queued job, not
 in the user's request, because only 3 generations can be in flight per _account_, across
@@ -64,7 +69,7 @@ and a doubling backoff (capped at 60s), for up to 15 minutes, sending the same
 `Idempotency-Key` (our generation's UUID) every time. A retry after a timeout therefore
 can't create a second generation that also gets billed. `daily_limit_exceeded`,
 `content_policy_violation` and validation errors fail straight away, free of charge.
-The UUID is used instead of the auto-increment id because idempotency keys are
+I used the UUID instead of the auto-increment id because idempotency keys are
 account-wide, and local and production would otherwise both send `"1"`.
 
 **Lost webhooks.** `generations:reconcile` runs every minute. It fetches up to 10
@@ -75,7 +80,7 @@ arrive before the submit job has stored Pixelforge's id.
 
 ## Choices and limitations
 
-- **Estimate is a range.** It covers the lowest to highest possible tokens (text ±15%,
+- **The estimate is a range.** It covers the lowest to highest possible tokens (text ±15%,
   min to max reasoning), calculated on the server so the pricing maths exists once.
 - **Email verification is off.** There's no mail provider, so users could never verify.
 - **Images are not stored.** Pixelforge's URLs expire after 24h, which the brief allows.
@@ -90,3 +95,18 @@ arrive before the submit job has stored Pixelforge's id.
   awake. The built-in PHP server is fine for a demo, not for real traffic.
 - **SQLite locally, Postgres in production.** SQLite ignores `SELECT … FOR UPDATE`, so it
   runs transactions in `IMMEDIATE` mode, which serialises writers the same way.
+
+## Not done, and what I'd do next
+
+- **Admin report** (stretch goal): spend, provider cost and profit per day and per user.
+  The data is already there: provider cost is on `generations` and charges are in the
+  ledger. Days should be grouped by `completed_at` in UTC, because that's how
+  `/v1/usage` bills.
+- **Balances** (stretch goal): a purchase is a positive ledger row, the balance is
+  `SUM(amount)`, and the submit check would reserve the top of the estimate.
+- **Store images** in object storage so they outlive Pixelforge's 24h URLs.
+- **Move off the free tier** to a separate queue worker and a proper web server.
+
+## How I built this
+
+I built this with an AI coding assistant. The design decisions above are mine.
