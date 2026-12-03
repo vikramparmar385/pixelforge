@@ -38,10 +38,12 @@ return [
             'database' => env('DB_DATABASE', database_path('database.sqlite')),
             'prefix' => '',
             'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
-            'busy_timeout' => null,
-            'journal_mode' => null,
+            'busy_timeout' => 5000,
+            'journal_mode' => 'wal',
             'synchronous' => null,
-            'transaction_mode' => 'DEFERRED',
+            // SQLite ignores SELECT ... FOR UPDATE. IMMEDIATE takes the write lock when the
+            // transaction begins, so concurrent webhook handlers run one at a time.
+            'transaction_mode' => 'IMMEDIATE',
         ],
 
         'mysql' => [
