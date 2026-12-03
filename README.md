@@ -41,23 +41,24 @@ exact value on hover. See `app/Support/Money.php` and `app/Services/Pricing.php`
 `(generation_id, type)`, so the database itself refuses a second charge for a generation.
 
 **Duplicate webhooks never charge twice (idempotency).** Three layers, each with its own job:
+
 1. The `evt_` id is inserted with `insertOrIgnore` in the **same transaction** that applies
    the event. A redelivery inserts nothing and stops there. If applying fails, the event
    row rolls back too, we return 500, and Pixelforge's retry starts clean.
-2. The charge is written only on the status change *into* `succeeded`, under a row lock.
+2. The charge is written only on the status change _into_ `succeeded`, under a row lock.
    This covers what event ids can't: the poller and a webhook both reporting the same
    success.
 3. The ledger's unique index catches any bug in the first two.
 
 **Stale or out-of-order events (a separate problem).** A retried `generation.processing`
-can arrive after `generation.succeeded` with a *different* event id, so deduplication
+can arrive after `generation.succeeded` with a _different_ event id, so deduplication
 can't catch it. Statuses are ranked (`pending < queued < processing < succeeded/failed`)
 and a snapshot is applied only if it moves the status forward. Every event carries the
 full generation, so skipping one loses nothing. Timestamps were rejected because they're
 only accurate to the second, and poll results have none.
 
 **Rate limits, concurrency limits, overloads.** Submitting happens in a queued job, not
-in the user's request, because only 3 generations can be in flight per *account*, across
+in the user's request, because only 3 generations can be in flight per _account_, across
 all users and environments. On 429 or 503 the job waits for the longer of `Retry-After`
 and a doubling backoff (capped at 60s), for up to 15 minutes, sending the same
 `Idempotency-Key` (our generation's UUID) every time. A retry after a timeout therefore
