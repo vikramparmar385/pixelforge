@@ -82,5 +82,10 @@ arrive before the submit job has stored Pixelforge's id.
   one of them actually reached Pixelforge, we mark the generation failed while Pixelforge
   completes and bills it. Idempotent replays make this very unlikely, and the poller
   doesn't look at failed generations.
+- **Hosting is Render's free tier** (`Dockerfile`, `render.yaml`). It has no background
+  workers, so `docker/start.sh` runs the queue worker and scheduler in the web container.
+  The instance sleeps after 15 idle minutes. A webhook that arrives while it is waking
+  up may time out, and Pixelforge's retries (10s, 30s, 2m, …) deliver it once it's
+  awake. The built-in PHP server is fine for a demo, not for real traffic.
 - **SQLite locally, Postgres in production.** SQLite ignores `SELECT … FOR UPDATE`, so it
   runs transactions in `IMMEDIATE` mode, which serialises writers the same way.
