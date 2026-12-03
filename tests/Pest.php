@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Generation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -44,7 +45,36 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/**
+ * A generation object as Pixelforge sends it, using the docs' succeeded example.
+ */
+function snapshot(Generation $generation, string $status, array $overrides = []): array
 {
-    // ..
+    $succeeded = $status === 'succeeded';
+
+    return array_merge([
+        'id' => 'gen_test123',
+        'object' => 'generation',
+        'status' => $status,
+        'metadata' => ['generation_uuid' => $generation->uuid],
+        'rates' => [
+            'input_text_tokens' => '5.00',
+            'input_image_tokens' => '10.00',
+            'output_tokens' => '40.00',
+            'reasoning_tokens' => '12.50',
+        ],
+        'usage' => $succeeded ? [
+            'input_text_tokens' => 12,
+            'input_image_tokens' => 765,
+            'output_tokens' => 6450,
+            'reasoning_tokens' => 3184,
+            'total_tokens' => 10411,
+        ] : null,
+        'image_url' => $succeeded ? 'https://pixelforge.promptedit.dev/images/gen_test123.png' : null,
+        'image_url_expires_at' => $succeeded ? '2026-11-05T14:03:29Z' : null,
+        'error' => null,
+        'created_at' => '2026-11-04T14:03:11Z',
+        'started_at' => $status === 'queued' ? null : '2026-11-04T14:03:13Z',
+        'completed_at' => $succeeded || $status === 'failed' ? '2026-11-04T14:03:29Z' : null,
+    ], $overrides);
 }

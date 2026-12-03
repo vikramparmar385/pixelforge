@@ -6,7 +6,7 @@ use App\Actions\ApplyGenerationSnapshot;
 use App\Enums\GenerationStatus;
 use App\Models\Generation;
 use App\Services\PixelforgeClient;
-use DateTime;
+use DateTimeInterface;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Http\Client\ConnectionException;
@@ -28,7 +28,7 @@ class SubmitGeneration implements ShouldQueue
 
     public function __construct(public Generation $generation) {}
 
-    public function retryUntil(): DateTime
+    public function retryUntil(): DateTimeInterface
     {
         return now()->addMinutes(self::GIVE_UP_AFTER_MINUTES);
     }

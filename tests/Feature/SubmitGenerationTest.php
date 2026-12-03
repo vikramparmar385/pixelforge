@@ -5,6 +5,7 @@ use App\Jobs\SubmitGeneration;
 use App\Models\Generation;
 use App\Models\User;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
@@ -77,6 +78,16 @@ test('rejections that will not clear by retrying fail the generation for free', 
     'content policy' => [pixelforgeError(400, 'content_policy_violation'), 'content_policy_violation'],
     'daily limit' => [pixelforgeError(429, 'daily_limit_exceeded'), 'daily_limit_exceeded'],
 ]);
+
+test('the job can be pushed onto a real queue', function () {
+    // Serialising the job calls retryUntil(); this caught a return type bug.
+    Http::fake(['*/generations' => Http::response(['error' => ['code' => 'overloaded']], 503)]);
+
+    // Tests default to the sync queue, which never serialises, so use the real one.
+    SubmitGeneration::dispatch(Generation::factory()->create())->onConnection('database');
+
+    expect(DB::table('jobs')->count())->toBe(1);
+});
 
 test('the job does nothing if the generation was already accepted', function () {
     $generation = Generation::factory()->create(['status' => GenerationStatus::Queued]);
