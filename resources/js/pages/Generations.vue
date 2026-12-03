@@ -228,17 +228,27 @@ function badgeVariant(status: Generation['status']) {
             <div
                 v-for="generation in generations"
                 :key="generation.id"
-                class="flex gap-4 rounded-xl border p-4"
+                class="flex flex-col gap-4 rounded-xl border p-4 sm:flex-row"
             >
+                <!-- Full width on phones, 192px square beside the details on wider screens. -->
                 <div
-                    class="flex size-32 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted text-center text-xs text-muted-foreground"
+                    class="flex aspect-square w-full shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted text-center text-xs text-muted-foreground sm:size-48"
                 >
-                    <img
+                    <!-- Click to open the full-size image in a new tab. -->
+                    <a
                         v-if="generation.image_url && !generation.image_expired"
-                        :src="generation.image_url"
-                        :alt="generation.prompt"
-                        class="size-full object-cover"
-                    />
+                        :href="generation.image_url"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="size-full"
+                        title="Open full size"
+                    >
+                        <img
+                            :src="generation.image_url"
+                            :alt="generation.prompt"
+                            class="size-full object-cover transition-opacity hover:opacity-90"
+                        />
+                    </a>
                     <span v-else-if="generation.status === 'succeeded'">
                         Image link expired
                     </span>
