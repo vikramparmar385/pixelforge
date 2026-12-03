@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\GenerationController;
 use App\Http\Controllers\PixelforgeWebhookController;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'Welcome')->name('home');
@@ -18,7 +18,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 // Pixelforge can't send a CSRF token; the request signature is checked instead.
 Route::post('webhooks/pixelforge', PixelforgeWebhookController::class)
-    ->withoutMiddleware(ValidateCsrfToken::class)
+    ->withoutMiddleware(PreventRequestForgery::class)
     ->name('webhooks.pixelforge');
 
 require __DIR__.'/settings.php';
