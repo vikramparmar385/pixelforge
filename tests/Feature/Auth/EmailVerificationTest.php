@@ -30,13 +30,14 @@ class EmailVerificationTest extends TestCase
         $response->assertOk();
     }
 
-    public function test_unverified_users_are_redirected_to_the_email_verification_prompt(): void
+    public function test_unverified_users_can_use_the_app(): void
     {
+        // There is no mail provider, so User does not implement MustVerifyEmail
+        // and nobody is held at the verification prompt.
         $user = User::factory()->unverified()->create();
 
-        $response = $this->actingAs($user)->get(route('appearance.edit'));
-
-        $response->assertRedirect(route('verification.notice'));
+        $this->actingAs($user)->get(route('appearance.edit'))->assertOk();
+        $this->actingAs($user)->get(route('generations.index'))->assertOk();
     }
 
     public function test_email_can_be_verified()

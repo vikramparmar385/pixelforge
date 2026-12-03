@@ -163,7 +163,9 @@ return [
     'features' => [
         Features::registration(),
         Features::resetPasswords(),
-        // Features::emailVerification(), // off: the app has no mail provider, so users could never verify
+        // Kept so its routes/pages exist (the Vue pages import them). Nobody is asked to
+        // verify: User does not implement MustVerifyEmail, as there is no mail provider.
+        Features::emailVerification(),
         Features::twoFactorAuthentication([
             'confirm' => true,
             'confirmPassword' => true,
