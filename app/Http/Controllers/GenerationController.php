@@ -90,6 +90,8 @@ class GenerationController extends Controller
 
     /**
      * Shape a generation for the page, with money already formatted.
+     *
+     * @return array<string, mixed>
      */
     private function present(Generation $generation): array
     {

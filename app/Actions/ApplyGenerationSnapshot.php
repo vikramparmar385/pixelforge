@@ -7,7 +7,7 @@ use App\Models\CreditTransaction;
 use App\Models\Generation;
 use App\Services\Pricing;
 use App\Support\Money;
-use Illuminate\Support\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -25,6 +25,9 @@ class ApplyGenerationSnapshot
 {
     public function __construct(private Pricing $pricing) {}
 
+    /**
+     * @param  array<string, mixed>  $snapshot  Pixelforge's generation object, decoded from JSON
+     */
     public function handle(Generation $generation, array $snapshot): void
     {
         DB::transaction(function () use ($generation, $snapshot) {
@@ -61,6 +64,9 @@ class ApplyGenerationSnapshot
         });
     }
 
+    /**
+     * @param  array<string, mixed>  $snapshot
+     */
     private function recordSuccess(Generation $generation, array $snapshot): void
     {
         $usage = $snapshot['usage'];
@@ -92,8 +98,8 @@ class ApplyGenerationSnapshot
         ]);
     }
 
-    private function parseTime(?string $value): ?Carbon
+    private function parseTime(?string $value): ?CarbonImmutable
     {
-        return $value ? Carbon::parse($value)->utc() : null;
+        return $value ? CarbonImmutable::parse($value)->utc() : null;
     }
 }

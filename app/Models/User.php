@@ -48,11 +48,13 @@ class User extends Authenticatable implements PasskeyUser
         ];
     }
 
+    /** @return HasMany<Generation, $this> */
     public function generations(): HasMany
     {
         return $this->hasMany(Generation::class);
     }
 
+    /** @return HasMany<CreditTransaction, $this> */
     public function creditTransactions(): HasMany
     {
         return $this->hasMany(CreditTransaction::class);

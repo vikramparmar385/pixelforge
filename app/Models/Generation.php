@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\GenerationStatus;
+use Carbon\CarbonImmutable;
 use Database\Factories\GenerationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -10,6 +11,40 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+/**
+ * Money columns are integer nanodollars; rates are nanodollars per 1M tokens.
+ *
+ * @property int $id
+ * @property int $user_id
+ * @property string $uuid
+ * @property string|null $pixelforge_id
+ * @property GenerationStatus $status
+ * @property string $prompt
+ * @property string $size
+ * @property string $quality
+ * @property list<string> $reference_images
+ * @property int $estimated_min_charge
+ * @property int $estimated_max_charge
+ * @property int|null $rate_input_text_tokens
+ * @property int|null $rate_input_image_tokens
+ * @property int|null $rate_output_tokens
+ * @property int|null $rate_reasoning_tokens
+ * @property int|null $input_text_tokens
+ * @property int|null $input_image_tokens
+ * @property int|null $output_tokens
+ * @property int|null $reasoning_tokens
+ * @property int|null $provider_cost
+ * @property string|null $error_code
+ * @property string|null $error_message
+ * @property string|null $image_url
+ * @property CarbonImmutable|null $image_url_expires_at
+ * @property CarbonImmutable|null $started_at
+ * @property CarbonImmutable|null $completed_at
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
+ * @property-read User $user
+ * @property-read CreditTransaction|null $charge
+ */
 #[Fillable([
     'user_id', 'uuid', 'pixelforge_id', 'status',
     'prompt', 'size', 'quality', 'reference_images',
@@ -35,12 +70,17 @@ class Generation extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    /** The user's charge for this generation; only exists once it has succeeded. */
+    /**
+     * The user's charge for this generation; only exists once it has succeeded.
+     *
+     * @return HasOne<CreditTransaction, $this>
+     */
     public function charge(): HasOne
     {
         return $this->hasOne(CreditTransaction::class)->where('type', CreditTransaction::TYPE_GENERATION);
